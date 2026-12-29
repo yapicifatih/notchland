@@ -4,8 +4,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -146,6 +148,93 @@ static class UI
         };
         return sv;
     }
+
+    /// Dikey kaydırma, çubuğun uçlarında ▲ ▼ ok düğmeleriyle (tıklayınca satır satır kayar); uzun listeler için.
+    public static ScrollViewer VScrollArrows(UIElement content)
+    {
+        var sv = new ScrollViewer
+        {
+            Content = content,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Focusable = false,
+        };
+        sv.Resources.Add(typeof(ScrollBar), (Style)XamlReader.Parse(VBarXaml));
+        return sv;
+    }
+
+    /// Yatay kaydırma, çubuğun uçlarında ◄ ► ok düğmeleriyle; tekerlek de yatay kaydırır.
+    public static ScrollViewer HScrollArrows(UIElement content)
+    {
+        var sv = new ScrollViewer
+        {
+            Content = content,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Focusable = false,
+        };
+        sv.Resources.Add(typeof(ScrollBar), (Style)XamlReader.Parse(HBarXaml));
+        sv.PreviewMouseWheel += (_, e) =>
+        {
+            sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta);
+            e.Handled = true;
+        };
+        return sv;
+    }
+
+    /// Dikey kaydırma çubuğu şablonu: üstte/altta ok düğmeleri, ortada tutamaç. Koyu tema.
+    const string VBarXaml = @"
+<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
+  <Setter Property='Width' Value='15'/>
+  <Setter Property='Background' Value='Transparent'/>
+  <Setter Property='Template'>
+    <Setter.Value>
+      <ControlTemplate TargetType='ScrollBar'>
+        <Grid Background='{TemplateBinding Background}'>
+          <Grid.RowDefinitions><RowDefinition Height='16'/><RowDefinition Height='*'/><RowDefinition Height='16'/></Grid.RowDefinitions>
+          <RepeatButton Grid.Row='0' Command='ScrollBar.LineUpCommand' Focusable='False'>
+            <RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'><TextBlock Text='&#xE70E;' FontFamily='Segoe MDL2 Assets' FontSize='9' Foreground='#B0B0B0' HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate></RepeatButton.Template>
+          </RepeatButton>
+          <Track Grid.Row='1' Name='PART_Track' IsDirectionReversed='True'>
+            <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Focusable='False'><RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+            <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Border Background='#55FFFFFF' CornerRadius='3' Margin='4,0,4,0'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+            <Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Focusable='False'><RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+          </Track>
+          <RepeatButton Grid.Row='2' Command='ScrollBar.LineDownCommand' Focusable='False'>
+            <RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'><TextBlock Text='&#xE70D;' FontFamily='Segoe MDL2 Assets' FontSize='9' Foreground='#B0B0B0' HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate></RepeatButton.Template>
+          </RepeatButton>
+        </Grid>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>";
+
+    /// Yatay kaydırma çubuğu şablonu: solda/sağda ok düğmeleri, ortada tutamaç. Koyu tema.
+    const string HBarXaml = @"
+<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
+  <Setter Property='Height' Value='15'/>
+  <Setter Property='Background' Value='Transparent'/>
+  <Setter Property='Template'>
+    <Setter.Value>
+      <ControlTemplate TargetType='ScrollBar'>
+        <Grid Background='{TemplateBinding Background}'>
+          <Grid.ColumnDefinitions><ColumnDefinition Width='16'/><ColumnDefinition Width='*'/><ColumnDefinition Width='16'/></Grid.ColumnDefinitions>
+          <RepeatButton Grid.Column='0' Command='ScrollBar.LineLeftCommand' Focusable='False'>
+            <RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'><TextBlock Text='&#xE76B;' FontFamily='Segoe MDL2 Assets' FontSize='9' Foreground='#B0B0B0' HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate></RepeatButton.Template>
+          </RepeatButton>
+          <Track Grid.Column='1' Name='PART_Track' Orientation='Horizontal'>
+            <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageLeftCommand' Focusable='False'><RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+            <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Border Background='#55FFFFFF' CornerRadius='3' Margin='0,4,0,4'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+            <Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageRightCommand' Focusable='False'><RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+          </Track>
+          <RepeatButton Grid.Column='2' Command='ScrollBar.LineRightCommand' Focusable='False'>
+            <RepeatButton.Template><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'><TextBlock Text='&#xE76C;' FontFamily='Segoe MDL2 Assets' FontSize='9' Foreground='#B0B0B0' HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate></RepeatButton.Template>
+          </RepeatButton>
+        </Grid>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>";
 
     /// Yer tutucu yazılı metin kutusu.
     public static (Grid container, TextBox box) Input(string placeholder, double size = 13)

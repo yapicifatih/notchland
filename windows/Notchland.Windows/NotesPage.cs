@@ -33,8 +33,9 @@ sealed class NotesPage : PanelPage
 
         root = UI.Rows(UI.Auto, UI.Px(10), UI.Star());
         root.Children.Add(box.At(0));
-        root.Children.Add(UI.VScroll(list).At(2));
-        root.SizeChanged += (_, _) => list.ItemWidth = Math.Max(160, (root.ActualWidth - 1) / 2);
+        root.Children.Add(UI.VScrollArrows(list).At(2));
+        /// -18: kaydırma çubuğu çıkınca daralan alana rağmen notlar yine iki sütun kalsın.
+        root.SizeChanged += (_, _) => list.ItemWidth = Math.Max(160, (root.ActualWidth - 18) / 2);
 
         W.Notes.Changed += Build;
         Build();

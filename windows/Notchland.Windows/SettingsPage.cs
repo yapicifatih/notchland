@@ -27,9 +27,14 @@ sealed class SettingsPage : PanelPage
         ("tabs", "Sekmeler", "\uE8A9", 0xFF0A84FF),
         ("shortcuts", "Kısayollar", "\uE765", 0xFFFF9F0A),
         ("wheel", "Format çarkı", "\uE9D9", 0xFFBF5AF2),
+        ("download", "İndirme", "\uE896", 0xFFFF453A),
     };
     AppShortcut? recording;
     string? shortcutError;
+    bool confirmingReset;
+
+    static readonly (string Id, string Name)[] SubtitleLanguages = { ("en-GB", "British"), ("en-US", "Amerikan"), ("en", "Genel (en)"), ("all", "Hepsi") };
+    static readonly string[] SubtitleFormats = { "ttml", "srt", "vtt" };
 
     static readonly int[] Qualities = { 60, 75, 85, 95 };
     static readonly int[] Sides = { 0, 4096, 2560, 1920, 1280, 800 };
@@ -53,6 +58,7 @@ sealed class SettingsPage : PanelPage
     protected override void OnHidden()
     {
         if (recording != null) { recording = null; W.StopRecording(); }
+        confirmingReset = false;
     }
 
     void Build()
@@ -97,7 +103,24 @@ sealed class SettingsPage : PanelPage
         };
         input.GotKeyboardFocus += (_, _) => W.Activate();
         general.Children.Add(Row("Hava durumu şehri (Enter)", box));
-        general.Children.Add(Row("Pano, raf, notlar", UI.Pill("Veri klasörü", () => UI.Open(Store.Dir), UI.G.OpenFolder)));
+        general.Children.Add(Row("Ne dinlediğimi kaydet (Wrapped)", Toggle(s.ListeningHistory, v => { s.ListeningHistory = v; s.Save(); W.FeedListening(); })));
+        /// Silme geri alınamaz; ilk tıklama onay ister.
+        var historyControls = new StackPanel { Orientation = Orientation.Horizontal };
+        if (confirmingReset)
+        {
+            historyControls.Children.Add(UI.Clickable(UI.Text("Sil", 11, UI.Fg, FontWeights.SemiBold), () =>
+            {
+                confirmingReset = false;
+                W.Listening.Reset();
+                W.Notify("Dinleme geçmişi silindi", "Wrapped özeti sıfırlandı");
+                Build();
+            }, UI.Red, 8, new Thickness(10, 3, 10, 3)));
+            historyControls.Children.Add(new Border { Width = 4 });
+            historyControls.Children.Add(UI.Pill("Vazgeç", () => { confirmingReset = false; Build(); }));
+        }
+        else historyControls.Children.Add(UI.Pill("Geçmişi sil…", () => { confirmingReset = true; Build(); }, UI.G.Delete));
+        general.Children.Add(Row(confirmingReset ? "Tüm dinleme geçmişi silinsin mi?" : "Dinleme geçmişi", historyControls));
+        general.Children.Add(Row("Pano, raf, notlar",UI.Pill("Veri klasörü", () => UI.Open(Store.Dir), UI.G.OpenFolder)));
         general.Children.Add(Row("Kendiliğinden güncelle", Toggle(s.AutoUpdate, v => { s.AutoUpdate = v; s.Save(); })));
         general.Children.Add(Row($"Sürüm {Updater.CurrentText}", UI.Pill("Güncellemeleri denetle", () => _ = Updater.CheckAsync(W, userInitiated: true), "\uE895")));
         root.Children.Add(general);
@@ -201,6 +224,18 @@ sealed class SettingsPage : PanelPage
         tools.Children.Add(ToolRow("ffmpeg", "WebP, AVIF, WebM, MKV, MOV, videodan GIF", ExternalTool.FFmpeg, "winget install Gyan.FFmpeg"));
         tools.Children.Add(ToolRow("yt-dlp", "Video bağlantısı indirme", ExternalTool.YtDlp, "winget install yt-dlp.yt-dlp"));
         root.Children.Add(tools);
+
+        }
+
+        if (page == "download")
+        {
+        // MARK: İndirme
+        Section("İndirme · videonun yanındaki CC düğmesi altyazıyı İndirilenler'e kaydeder; seçtiğin İngilizce videoda yoksa olanı indirir");
+        root.Children.Add(Row("Altyazı dili", Segments(SubtitleLanguages.Select(l => l.Name).ToArray(),
+            Array.FindIndex(SubtitleLanguages, l => l.Id == s.SubtitleLanguage), i => { s.SubtitleLanguage = SubtitleLanguages[i].Id; s.Save(); })));
+        root.Children.Add(Row("Altyazı biçimi", Segments(SubtitleFormats.Select(f => f.ToUpperInvariant()).ToArray(),
+            Array.IndexOf(SubtitleFormats, s.SubtitleFormat), i => { s.SubtitleFormat = SubtitleFormats[i]; s.Save(); })));
+        root.Children.Add(ToolRow("yt-dlp", "Video ve altyazı indirme", ExternalTool.YtDlp, "winget install yt-dlp.yt-dlp"));
 
         }
 

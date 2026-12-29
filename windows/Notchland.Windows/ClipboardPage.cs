@@ -26,7 +26,7 @@ sealed class ClipboardPage : PanelPage
         header.Children.Add(count.At(0, 0));
         header.Children.Add(UI.Pill("Temizle", () => W.Clips.Clear(), UI.G.Delete).At(0, 1));
 
-        scroll = UI.HScroll(list);
+        scroll = UI.HScrollArrows(list);
         var e = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         e.Children.Add(UI.Glyph(UI.G.Paste, 28, UI.Faint));
         var t = UI.Text("Kopyaladıkların burada birikir", 13, UI.Dim);

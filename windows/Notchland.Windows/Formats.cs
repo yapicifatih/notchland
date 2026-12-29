@@ -77,11 +77,13 @@ enum FileFormat
     Mp3, M4a, Wav, Flac, Aiff, Wma,
     Txt, Rtf, Docx, Odt, Html,
     Csv, Tsv, Json,
+    /// Yalnızca video bağlantılarında: videonun İngilizce altyazısı (dili ve biçimi Ayarlar › İndirme'den).
+    Subtitle,
 }
 
 static class FormatInfo
 {
-    public static string Title(this FileFormat f) => f == FileFormat.Ocr ? "OCR" : f.ToString().ToUpperInvariant();
+    public static string Title(this FileFormat f) => f == FileFormat.Ocr ? "OCR" : f == FileFormat.Subtitle ? "Altyazı" : f.ToString().ToUpperInvariant();
 
     public static string Extension(this FileFormat f) => f switch
     {
@@ -103,6 +105,7 @@ static class FormatInfo
         FileFormat.Html => "\uE943",
         FileFormat.Csv or FileFormat.Tsv => "\uE80A",
         FileFormat.Json => "\uE943",
+        FileFormat.Subtitle => "\uE7F0",
         _ => "\uE8A5",
     };
 
@@ -140,6 +143,7 @@ static class FormatInfo
         FileFormat.Csv => "Virgülle ayrılmış tablo",
         FileFormat.Tsv => "Sekmeyle ayrılmış tablo",
         FileFormat.Json => "Satırlar nesne listesi olur",
+        FileFormat.Subtitle => "Videonun İngilizce altyazısı",
         _ => "",
     };
 
@@ -236,7 +240,7 @@ static class Families
         FormatFamily.Document => new[] { FileFormat.Pdf, FileFormat.Docx, FileFormat.Txt, FileFormat.Rtf, FileFormat.Html, FileFormat.Odt },
         FormatFamily.Pdf => new[] { FileFormat.Png, FileFormat.Jpeg, FileFormat.Txt, FileFormat.Ocr },
         FormatFamily.Data => new[] { FileFormat.Csv, FileFormat.Json, FileFormat.Tsv },
-        FormatFamily.Download => new[] { FileFormat.Mp4, FileFormat.Mp3 },
+        FormatFamily.Download => new[] { FileFormat.Mp4, FileFormat.Mp3, FileFormat.Subtitle },
         _ => Array.Empty<FileFormat>(),
     };
 

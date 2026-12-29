@@ -191,7 +191,7 @@ sealed class DualView : Grid
     }
 }
 
-/// MP3 / MP4 düğmeleri; indirme sürerken "İptal"e döner.
+/// MP3 / MP4 / altyazı (CC) düğmeleri; indirme sürerken "İptal"e döner.
 static class DownloadRow
 {
     public static StackPanel Create(IslandWindow w, Func<string> title)
@@ -207,12 +207,12 @@ static class DownloadRow
                 row.Children.Add(cancel);
                 return;
             }
-            foreach (var format in new[] { FileFormat.Mp3, FileFormat.Mp4 })
+            foreach (var format in new[] { FileFormat.Mp3, FileFormat.Mp4, FileFormat.Subtitle })
             {
                 var f = format;
-                var pill = UI.Pill(f.Title(), () => w.DownloadVideo(title(), f));
+                var pill = UI.Pill(f == FileFormat.Subtitle ? "CC" : f.Title(), () => w.DownloadVideo(title(), f));
                 pill.Margin = new Thickness(0, 0, 4, 0);
-                pill.ToolTip = $"Bu videoyu {f.Title()} olarak indir";
+                pill.ToolTip = f == FileFormat.Subtitle ? "İngilizce altyazıyı indir (dili Ayarlar › İndirme'den)" : $"Bu videoyu {f.Title()} olarak indir";
                 row.Children.Add(pill);
             }
         }

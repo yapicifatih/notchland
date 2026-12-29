@@ -64,6 +64,7 @@ static class FormatConverter
     public static async Task<List<string>> ConvertAsync(string source, FileFormat format, Action<string, int>? progress = null, System.Threading.CancellationToken ct = default)
     {
         var family = Families.Of(source) ?? throw new ConversionException("Bu dosya türü desteklenmiyor");
+        if (family == FormatFamily.Download && format == FileFormat.Subtitle) return await DownloadSubtitlesAsync(source, ct);
         if (family == FormatFamily.Download) return new() { await DownloadAsync(source, format, progress, ct) };
 
         var dir = OutputDirectory(source);
@@ -660,6 +661,50 @@ static class FormatConverter
         }, ct);
         if (code != 0 || !File.Exists(last)) throw new ConversionException("Bu bağlantı indirilemedi");
         return last;
+    }
+
+    /// "Başlık.en-GB.ttml" → "en-GB".
+    public static string SubtitleLanguage(string path) => Path.GetExtension(Path.GetFileNameWithoutExtension(path)).TrimStart('.');
+
+    /// Videoya elle eklenmiş İngilizce altyazı (otomatik üretilenler alınmaz). Dil kodu videodan videoya değişir
+    /// (en, en-GB, en-US…): hepsi geçici klasöre iner, ayardaki dile en uygunu İndirilenler'e taşınır.
+    static async Task<List<string>> DownloadSubtitlesAsync(string link, System.Threading.CancellationToken ct)
+    {
+        var tool = ExternalTool.YtDlp ?? throw new ConversionException("yt-dlp kurulu değil (winget install yt-dlp.yt-dlp)");
+        var temp = Path.Combine(Path.GetTempPath(), "NotchlandDownloads", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var (code, _, _) = await RunProcess(tool, new[]
+            {
+                "--ignore-config", "--no-playlist", "--no-warnings", "--encoding", "utf-8", "--socket-timeout", "20",
+                "--skip-download", "--write-subs", "--no-write-auto-subs", "--sub-langs", "en.*",
+                "--sub-format", Settings.Current.SubtitleFormat + "/best",
+                "-P", temp, "-o", "%(title).150B.%(ext)s", "--", link.Trim(),
+            }, ct: ct);
+            var found = Directory.GetFiles(temp).Where(f => !f.EndsWith(".part")).ToList();
+            if (found.Count == 0) throw new ConversionException(code == 0 ? "Bu videoda İngilizce altyazı yok (otomatik altyazı sayılmaz)" : "Altyazı indirilemedi");
+            var results = new List<string>();
+            foreach (var file in PickSubtitles(found, Settings.Current.SubtitleLanguage))
+            {
+                var destination = UniquePath(Native.DownloadsFolder(), Path.GetFileNameWithoutExtension(file), Path.GetExtension(file).TrimStart('.'));
+                File.Move(file, destination);
+                results.Add(destination);
+            }
+            return results;
+        }
+        finally { try { Directory.Delete(temp, true); } catch { } }
+    }
+
+    /// Önce istenen dil, sonra onun türevi ("en-GB-x1y2"), sonra sırayla en-GB, en, en-US, o da yoksa ilk bulunan.
+    static IEnumerable<string> PickSubtitles(List<string> files, string wanted)
+    {
+        if (wanted == "all") return files;
+        string? Match(string lang) =>
+            files.FirstOrDefault(f => SubtitleLanguage(f).Equals(lang, StringComparison.OrdinalIgnoreCase))
+            ?? (lang == "en" ? null : files.FirstOrDefault(f => SubtitleLanguage(f).StartsWith(lang + "-", StringComparison.OrdinalIgnoreCase)));
+        var best = new[] { wanted, "en-GB", "en", "en-US" }.Select(Match).FirstOrDefault(f => f != null) ?? files[0];
+        return new[] { best };
     }
 
     // MARK: - Belge

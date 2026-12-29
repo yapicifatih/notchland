@@ -204,7 +204,7 @@ sealed class DownloadsPage : PanelPage
         header.Children.Add(UI.Pill("Klasörü aç", () => UI.Open(folder), UI.G.OpenFolder).At(0, 1));
 
         var body = new Grid();
-        body.Children.Add(UI.HScroll(list));
+        body.Children.Add(UI.HScrollArrows(list));
         body.Children.Add(empty);
 
         root = UI.Rows(UI.Auto, UI.Px(8), UI.Star());

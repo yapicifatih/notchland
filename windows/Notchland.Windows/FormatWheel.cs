@@ -374,13 +374,19 @@ sealed class FormatWheel : Window
         if (failure != null)
         {
             var done = outputs.Count == 0 ? "" : $"{outputs.Count} tanesi oldu · ";
-            island.Notify($"{Describe(list)} dönüştürülemedi", done + Message(failure), error: true, seconds: 7);
+            island.Notify($"{Describe(list)} {(fam == FormatFamily.Download ? "indirilemedi" : "dönüştürülemedi")}", done + Message(failure), error: true, seconds: 7);
         }
         else if (format == FileFormat.Ocr && outputs.Count > 0)
         {
             var text = string.Join("\n\n", outputs.Select(o => { try { return File.ReadAllText(o); } catch { return ""; } }));
             try { Clipboard.SetText(text); } catch { }
             island.Notify("Metin panoya kopyalandı", outputs.Count == 1 ? Path.GetFileName(outputs[0]) : $"{outputs.Count} TXT dosyası", outputs[0]);
+        }
+        else if (format == FileFormat.Subtitle && outputs.Count > 0)
+        {
+            /// İstenen İngilizce videoda yoksa başkası iner; hangisinin indiği görünsün.
+            var langs = string.Join(", ", outputs.Select(FormatConverter.SubtitleLanguage));
+            island.Notify($"Altyazı hazır · {langs}", Path.GetFileName(outputs[0]) + " · göstermek için tıkla", outputs[0], seconds: 6);
         }
         else NotifyDone(outputs, format.Title());
     }

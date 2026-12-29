@@ -11,7 +11,7 @@ namespace Notchland;
 
 /// Sekmeleri ve araçları doğrudan açan genel kısayollar. Varsayılanları Ctrl+Alt + Türkçe adının bir harfi
 /// (Mac'teki ⌃⌥ ile aynı). Takvim T yerine C: Türkçe klavyede AltGr+T ₺ yazar, kısayol onu yutmasın.
-enum AppShortcut { Toggle, Home, Clipboard, Shelf, Downloads, Calendar, Notes, Calculator, Stats, Settings, FormatWheel, Table }
+enum AppShortcut { Toggle, Home, Clipboard, Shelf, Downloads, Calendar, Notes, Calculator, Wrapped, Stats, Settings, FormatWheel, Table }
 
 static class Shortcuts
 {
@@ -27,6 +27,7 @@ static class Shortcuts
         AppShortcut.Calendar => "Takvim",
         AppShortcut.Notes => "Notlar",
         AppShortcut.Calculator => "Hesap makinesi",
+        AppShortcut.Wrapped => "Dinleme özeti",
         AppShortcut.Stats => "Sistem",
         AppShortcut.Settings => "Ayarlar",
         AppShortcut.FormatWheel => "Format çarkı",
@@ -43,6 +44,7 @@ static class Shortcuts
         AppShortcut.Calendar => UI.G.Calendar,
         AppShortcut.Notes => UI.G.Note,
         AppShortcut.Calculator => UI.G.Calculator,
+        AppShortcut.Wrapped => "",
         AppShortcut.Stats => UI.G.Stats,
         AppShortcut.Settings => UI.G.Settings,
         AppShortcut.FormatWheel => "",
@@ -59,6 +61,7 @@ static class Shortcuts
         AppShortcut.Calendar => "calendar",
         AppShortcut.Notes => "notes",
         AppShortcut.Calculator => "calculator",
+        AppShortcut.Wrapped => "wrapped",
         AppShortcut.Stats => "stats",
         AppShortcut.Settings => "settings",
         AppShortcut.Table => "shortcuts",
@@ -77,6 +80,7 @@ static class Shortcuts
         AppShortcut.Calendar => 'C',
         AppShortcut.Notes => 'O',
         AppShortcut.Calculator => 'H',
+        AppShortcut.Wrapped => 'W',
         AppShortcut.Stats => 'I',
         AppShortcut.Settings => 'S',
         AppShortcut.FormatWheel => 'F',

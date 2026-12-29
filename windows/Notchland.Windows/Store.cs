@@ -64,12 +64,21 @@ public sealed class Settings
     public bool ShowLiveActivity { get; set; } = true;
     public bool HideInFullscreen { get; set; } = true;
 
+    /// Ne kadar, neyi dinlediğini kaydet (Wrapped sekmesi); yalnızca yerelde tutulur.
+    public bool ListeningHistory { get; set; } = true;
+    /// Wrapped'ta seçili dönem (Today / Week / Month / All).
+    public string WrappedPeriod { get; set; } = "Week";
+
     // Format çarkı
     public double ImageQuality { get; set; } = 0.85;
     /// En uzun kenar sınırı; 0 özgün boyut.
     public int ImageMaxSide { get; set; }
     /// Explorer'dan bir dosyayı Alt basılıyken sürükleyince çark açılır.
     public bool AltDragWheel { get; set; } = true;
+
+    // Altyazı indirme: önce aranan İngilizce ("all" hepsi) ve dosya biçimi.
+    public string SubtitleLanguage { get; set; } = "en-GB";
+    public string SubtitleFormat { get; set; } = "ttml";
 
     /// GitHub'daki yeni Windows sürümünü kendiliğinden indirip kurar.
     public bool AutoUpdate { get; set; } = true;

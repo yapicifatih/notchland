@@ -27,6 +27,8 @@ sealed class IslandWindow : Window
     public SystemStats Stats { get; } = new();
     public NotesStore Notes { get; } = new();
     public ConversionHistory History { get; } = new();
+    /// Wrapped sekmesi için dinleme geçmişi.
+    public ListeningHistory Listening { get; } = new();
     public FormatWheel? Wheel { get; private set; }
     public HotkeyManager? Hotkeys { get; private set; }
 
@@ -191,6 +193,9 @@ sealed class IslandWindow : Window
             new SystemPage(this),
             new NotesPage(this),
             new CalculatorPage(this),
+            new WrappedPage(this),
+            new WifiPage(this),
+            new VaultPage(this),
             new SettingsPage(this),
         });
         RebuildTabs();
@@ -313,6 +318,7 @@ sealed class IslandWindow : Window
     public void Shutdown()
     {
         Wheel.Shutdown();
+        Listening.Flush();
         if (hwnd == IntPtr.Zero) return;
         Hotkeys?.Unregister();
         Native.RemoveClipboardFormatListener(hwnd);
@@ -713,7 +719,12 @@ sealed class IslandWindow : Window
         barBrush.Color = HomePage.Lighten(Media.Accent);
         if (!expanded) ShowCollapsedState();
         UpdateTint();
+        FeedListening();
     }
+
+    /// Dinleme geçmişine çalan parçayı bildirir; Wrapped kaydı ayarı değişince de çağrılır.
+    public void FeedListening() =>
+        Listening.Update(Media.HasMedia, Media.IsPlaying, Media.Title, Media.Artist, Media.Position.TotalSeconds, Media.Artwork);
 
     /// Tarayıcıda çalan videoyu (başlığıyla bulunan pencerenin adresinden) MP3/MP4 olarak indirir.
     public async void DownloadVideo(string title, FileFormat format)

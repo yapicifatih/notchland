@@ -78,7 +78,7 @@ struct NotchView: View {
     /// Spotify ve tarayıcı videosu birlikte açıkken (biri çalıyorsa) kapalı çentikte iki hap.
     private var showsDualPills: Bool {
         guard AppSettings.shared.liveActivity, !state.isExpanded, !dictation.isActive, dualSources.isDual,
-              dualSources.anyPlaying else { return false }
+              dualSources.spotify?.isPlaying == true || dualSources.browser?.isPlaying == true else { return false }
         if let hud = state.hud, !hud.usesBubble { return false }
         return true
     }
@@ -112,7 +112,8 @@ struct NotchView: View {
                         .frame(height: state.closedSize.height + hud.extraHeight)
                         .transition(.blurFade(scale: 0.9))
                 } else if showsDualPills {
-                    DualPills(sources: dualSources, track: media.track,
+                    DualPills(sources: dualSources,
+                              browserArtwork: media.track.flatMap { MediaController.browserIDs.contains($0.bundleID ?? "") ? $0.artwork : nil },
                               notchWidth: state.closedSize.width, notchHeight: state.closedSize.height)
                         .transition(.blurFade(scale: 0.9))
                 } else if showsLiveActivity, let track = media.track {
@@ -380,12 +381,16 @@ private struct HomeContent: View {
     var body: some View {
         HStack(spacing: 16) {
             if dual.isDual, !state.dualClassic, !state.showsSideColumn {
-                DualPlayerView(sources: dual, track: media.track,
+                DualPlayerView(sources: dual,
+                               browserArtwork: media.track.flatMap { MediaController.browserIDs.contains($0.bundleID ?? "") ? $0.artwork : nil },
+                               browserID: dual.browserID,
                                classicView: { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { state.dualClassic = true } },
                                isDownloading: state.isDownloading,
-                               download: { source, format in
-                                   // Sekmenin adresi doğrudan elde; ana oynatıcı başka kaynak olsa da doğru video iner.
-                                   if let url = URL(string: source.url) { state.onDownloadURL?(url, format) }
+                               download: { format in
+                                   // İndirme, tarayıcı sekmesini başlığından bulur; ana oynatıcı başka kaynak olsa da çalışır.
+                                   let title = dual.browser?.title ?? ""
+                                   state.onDownloadTrack?(.init(title: title, artist: "", album: "", isPlaying: true, bundleID: dual.browserID,
+                                                                duration: 0, elapsed: 0, timestamp: .now, playbackRate: 1, artwork: nil), format)
                                },
                                cancelDownload: { state.onCancelDownload?() })
             } else if let track = media.track, state.showsSideColumn {
@@ -409,7 +414,7 @@ private struct HomeContent: View {
             if dual.isDual, !state.dualClassic, !state.showsSideColumn {
                 EmptyView()
             } else if media.track != nil, !state.showsSideColumn, dual.isDual {
-                DualSourceStrip(sources: dual, track: media.track,
+                DualSourceStrip(sources: dual, browserID: dual.browserID, mainBundleID: media.track?.bundleID,
                                 showPlayers: { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { state.dualClassic = false } })
             } else if media.track == nil || !state.showsSideColumn {
                 VStack(alignment: .trailing, spacing: 6) {

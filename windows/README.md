@@ -17,6 +17,7 @@ Windows 10 (2004 ve sonrası) ya da Windows 11 gerekir. Kurulum yok: `Notchland.
 **Açık adada (sekmeler)**
 - **Ana sayfa**: Spotify ve tarayıcıdaki video birlikte çalarken sayfa ikiye bölünür: solda tarayıcı, sağda Spotify; her birinin kapağı, önceki/sonraki (videoda ±10 sn), döngüsü, SOLO'su (diğerini susturur) ve kendi ses çubuğu vardır. Kapalı adada da iki kapak halkası görünür. Spotify, tarayıcıdaki YouTube, Medya Oynatıcı vb. için çalan şarkı, ilerleme ve kontroller; arka plan kapak rengine bürünür, kapağın arkasında yumuşak bir ışık yanar. İlerleme çubuğuna tıklayıp sürükleyerek şarkıyı sarabilir, döngü düğmesiyle parçayı tekrarlatabilirsin. Yanda saat, tarih, hava durumu ve pil.
 - **MP3 / MP4 indirme**: tarayıcıda çalan YouTube, TikTok, Instagram vb. videonun yanındaki MP3 / MP4 düğmeleri yt-dlp ile İndirilenler'e indirir; sürerken düğmeler "İptal"e döner. Video adresi tarayıcı penceresinin adres çubuğundan okunur (Erişilebilirlik), bu yüzden video öndeki sekmede olmalı. `winget install yt-dlp.yt-dlp` gerekir.
+- **Altyazı indirme (CC)**: MP3 / MP4'ün yanındaki CC düğmesi videonun İngilizce altyazısını İndirilenler'e kaydeder. Ayarlar › İndirme'den önce hangi İngilizcenin aranacağı (British, Amerikan, genel, hepsi) ve biçim (TTML, SRT, VTT) seçilir; seçilen videoda yoksa olan iner. Otomatik üretilen altyazılar indirilmez.
 - **Spotify sırası**: Ayarlar › Spotify'dan hesabını bağla (tarayıcıda onay verirsin, şifre Notchland'e gelmez). Spotify çalarken ana sayfadaki sıra düğmesi sağ sütunu "Sırada" listesine çevirir; bir satıra tıklayınca oraya atlar. Çalma denetimi Spotify Premium ister. Jeton %APPDATA%\Notchland\spotify.json'da durur.
 - **Takvim**: haftalık şerit, hafta numarası, 5 günlük hava durumu. Şehir adına tıklayıp değiştirebilirsin.
 - **Pano**: metin, bağlantı, görsel ve dosya geçmişi. Karta tıklayınca öndeki uygulamaya yapıştırır. Şifre yöneticilerinin geçmişe alınmasın diye işaretlediği kopyalar kaydedilmez.
@@ -24,6 +25,9 @@ Windows 10 (2004 ve sonrası) ya da Windows 11 gerekir. Kurulum yok: `Notchland.
 - **İndirilenler**: son indirilen dosyalar; çift tıkla aç, sürükleyip bırak.
 - **Sistem**: işlemci, bellek, ağ ve disk, küçük grafiklerle.
 - **Notlar**: hızlı notlar (Enter ekler, çift tık düzenler).
+- **Wrapped**: seçilen dönemde (Bugün / Hafta / Ay / Tümü) ne kadar müzik dinlediğin, en çok dinlenen 3 şarkı ve 3 sanatçı, seri ve en çok dinlediğin saat. Bir şarkı 30 sn dinlenince bir kez çalınmış sayılır. Ayarlar › Genel'den kaydı kapatabilir ya da geçmişi silebilirsin.
+- **Wi-Fi şifreleri**: bu bilgisayarda kayıtlı ağlar, bağlı olan başta. Şifreler gizli gelir; göz düğmesi gösterir, yanındaki kopyalar (pano geçmişine düşmez). Sıradan ağların şifresi Windows'tan o an okunur, hiçbir yere kaydedilmez. eduroam gibi kurumsal ağlarda Windows şifreyi vermez; "Kendim kaydet" ile kullanıcı adını ve şifreni bir kez girersin, DPAPI ile (yalnızca senin Windows hesabın açabilir) şifrelenip `wifi-sifreler.dat`'te saklanır.
+- **Şifreler**: hesap şifrelerinin kasası. İki bölme vardır: "Birlikte eklediklerimiz" (tarayıcıdan toplu aktarılanlar) ve "Kendi eklediklerim". "Yeni şifre ekle" ile ad, kullanıcı adı ve şifreyi tek tek girersin; "CSV'den içe aktar" ile Chrome/Edge'in "Şifreleri dışa aktar" dosyasını seçip topluca eklersin (tekrarlar ve boş şifreler atlanır). Kayıtlar siteye göre gruplanır, önüne küçük kategori simgesi düşer. Şifre gizli gelir, göz düğmesi gösterir, kopyala pano geçmişine düşürmez. Her şey DPAPI ile (yalnızca senin Windows hesabın açabilir) şifrelenip `kasa.dat`'te saklanır; dışarı gönderilmez.
 - **Ayarlar**: solda sayfa listesi (Genel, Spotify, Sekmeler, Kısayollar, Format çarkı), sağda seçilen sayfa; müzik çalarken kapağı gösterme, tam ekranda gizleme, Windows açılınca başlatma, panel boyutu, hava durumu şehri; sekmelerin sırası ve gizlenmesi; her kısayolu değiştirme ya da kapatma; format çarkı ayarları.
 - **Hesap makinesi**: Mac'teki gibi solda geçmiş, ifade ve sonuç, sağda tuş takımı. Klavyeyle de yazılır (rakamlar, + - * / %, parantez, Enter, Sil; Esc temizler). Sonuca tıklayınca kopyalanır, geçmişteki sonuca tıklayınca ifadeye alınır.
 
@@ -32,7 +36,7 @@ Windows 10 (2004 ve sonrası) ya da Windows 11 gerekir. Kurulum yok: `Notchland.
 - Görsel (PNG, JPEG, TIFF, GIF, BMP, ICO, ICNS, PDF), video (MP4, M4V, WMV), ses (MP3, M4A, WAV, FLAC, WMA), belge (PDF, DOCX, ODT, RTF, TXT, HTML), PDF'ten görsel ve metin, tablo (CSV, TSV, JSON) dönüştürür.
 - Tab ya da kaydırma çarkı arka yüze çevirir: kırp, döndür, yarı boyut, siyah beyaz, meta veri sil, görselleri tek PDF yap, PDF birleştir/böl/küçült, ZIP.
 - OCR dilimi görseldeki ya da taranmış PDF'teki yazıyı Windows'un kendi OCR'ıyla cihazda okur, TXT yazar ve panoya kopyalar.
-- `winget install Gyan.FFmpeg` kuruluysa WebP, AVIF, WebM, MKV, MOV, AIFF ve videodan GIF de eklenir. `winget install yt-dlp.yt-dlp` kuruluysa YouTube vb. bağlantı kopyalayıp Ctrl+Alt+F'ye basınca MP4 / MP3 indirir.
+- `winget install Gyan.FFmpeg` kuruluysa WebP, AVIF, WebM, MKV, MOV, AIFF ve videodan GIF de eklenir. `winget install yt-dlp.yt-dlp` kuruluysa YouTube vb. bağlantı kopyalayıp Ctrl+Alt+F'ye basınca MP4 / MP3 ya da altyazı indirir.
 - Özgün dosyaya dokunmaz; sonuç yanına yazılır. Dönüştürülenler İndirilenler sekmesinde ayrıca listelenir.
 
 ## Kısayollar
@@ -42,7 +46,7 @@ Hepsi Ayarlar › Kısayollar'dan değiştirilebilir ya da kapatılabilir. **Ctr
 | Kısayol | Ne yapar |
 |---|---|
 | Ctrl+Alt+N | Adayı aç / kapat |
-| Ctrl+Alt+A / C / P / R / L / I / O / H / S | Ana sayfa, Takvim, Pano, Raf, İndirilenler, Sistem, Notlar, Hesap makinesi, Ayarlar |
+| Ctrl+Alt+A / C / P / R / L / I / O / H / W / S | Ana sayfa, Takvim, Pano, Raf, İndirilenler, Sistem, Notlar, Hesap makinesi, Wrapped, Ayarlar |
 | Ctrl+Alt+F | Format çarkı |
 | ← → ya da 1–9 | Sekmeler arasında geç (ada açıkken) |
 | ↓ ↑ | Sayfa içinde satır satır gez; ← → satır içinde, satırın ucunda sekme değişir |
@@ -69,7 +73,7 @@ Betik sürümü yazar, exe'yi derler, commit'ler, dalı gönderir ve GitHub'da `
 
 ## Veriler ve ağ
 
-- Pano geçmişi, raf, notlar ve ayarlar `%APPDATA%\Notchland\` altında durur; hiçbir şey dışarı gönderilmez.
+- Pano geçmişi, raf, notlar, dinleme geçmişi (`Dinleme\`: yalnızca başlık, sanatçı, süre ve küçük kapak) ve ayarlar `%APPDATA%\Notchland\` altında durur; hiçbir şey dışarı gönderilmez.
 - Hava durumu için [Open-Meteo](https://open-meteo.com) kullanılır (anahtar gerektirmez). Güncelleme için GitHub'daki sürüm listesine bakılır; ikisinde de kişisel veri gönderilmez. Konum izni istenmez, Takvim sekmesindeki şehir adı kullanılır.
 
 ## Mac sürümünde olup burada olmayanlar
@@ -77,7 +81,7 @@ Betik sürümü yazar, exe'yi derler, commit'ler, dalı gönderir ve GitHub'da `
 Format çarkında: HEIC ve eski DOC yazma yok; belge dönüşümünde (RTF dışında) yalnızca metin ve paragraflar taşınır, yazı biçimi taşınmaz. PDF küçültme yalnızca akışları sıkıştırır.
 
 
-Windows'ta karşılığı olmayan ya da çok farklı çalışan özellikler: takvim etkinlikleri ve Hatırlatıcılar, senkron şarkı sözleri, dikte, Koci, bildirim yansıtma, kulaklık pili, AI ajanları, Wrapped ve ses/parlaklık HUD'u (Windows kendi göstergesini gösteriyor).
+Windows'ta karşılığı olmayan ya da çok farklı çalışan özellikler: takvim etkinlikleri ve Hatırlatıcılar, senkron şarkı sözleri, dikte, Koci, bildirim yansıtma, kulaklık pili, AI ajanları ve ses/parlaklık HUD'u (Windows kendi göstergesini gösteriyor).
 
 ## Derleme
 
