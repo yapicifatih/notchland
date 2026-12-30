@@ -21,6 +21,8 @@ sealed class DualSources
     {
         public string Title = "", Artist = "", Label = "";
         public bool IsSpotify;
+        /// Önceki/sonraki parça desteği: Spotify ve YouTube Music'te var, tek YouTube videosunda yok.
+        public bool CanSkip;
         public BitmapSource? Art;
         public bool IsPlaying, IsLooping;
         public double Volume = 1;
@@ -44,6 +46,8 @@ sealed class DualSources
     readonly DispatcherTimer poll = new() { Interval = TimeSpan.FromSeconds(2) };
     readonly DispatcherTimer loopTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     readonly Dictionary<string, BitmapSource?> artCache = new();
+    /// Tarayıcı adı → en son gösterilen oturumun kimliği.
+    readonly Dictionary<string, string> lastShown = new();
     DateTimeOffset lastLoop;
     bool refreshing;
 
@@ -51,12 +55,15 @@ sealed class DualSources
     public Source? Right { get; private set; }
     /// Sol yarı (taraf 1): tarayıcı.
     public Source? Left { get; private set; }
+    /// Alt şerit (taraf 2): Spotify varken tarayıcının ikinci oturumu (video ya da müzik uygulaması); çalan sol yarıdadır.
+    /// Yalnızca büyük panelde yer var; küçüklerde null kalır ve çalan kaynak sol yarıya geçer.
+    public Source? Third { get; private set; }
     /// 0 sağ, 1 sol; diğeri sessize alınmıştır.
     public int? Solo { get; private set; }
     double savedVolume;
 
     public bool IsDual => Right != null && Left != null;
-    public bool AnyPlaying => Right?.IsPlaying == true || Left?.IsPlaying == true;
+    public bool AnyPlaying => Right?.IsPlaying == true || Left?.IsPlaying == true || Third?.IsPlaying == true;
     public event Action? Changed;
 
     public DualSources(Dispatcher ui) => this.ui = ui;
@@ -89,22 +96,46 @@ sealed class DualSources
             // Her tarayıcı uygulamasından en çok bir oturum; çalanlar ve ekranda olanlar önde, yerler oynamasın.
             var shown = new[] { Left?.Label, Right?.Label };
             var browsers = new List<(GlobalSystemMediaTransportControlsSession Session, (string Key, string[] Processes, string Label) Match)>();
-            foreach (var s in sessions.OrderByDescending(IsPlaying))
+            // Uygulama olarak kurulan siteler (YouTube Music) tarayıcıdan ayrı oturum açar. Müzik durunca eski
+            // YouTube videosuna atlamasın diye son gösterilen kalır; o da yoksa parça atlayabilen öne geçer.
+            foreach (var s in sessions.OrderByDescending(IsPlaying)
+                .ThenByDescending(s => lastShown.ContainsValue(s.SourceAppUserModelId)).ThenByDescending(CanSkip))
             {
                 var id = s.SourceAppUserModelId.ToLowerInvariant();
                 var match = Browsers.FirstOrDefault(b => id.Contains(b.Key));
                 if (match.Key == null || browsers.Any(b => b.Match.Label == match.Label)) continue;
                 browsers.Add((s, match));
             }
+            foreach (var b in browsers) lastShown[b.Match.Label] = b.Session.SourceAppUserModelId;
             browsers = browsers.OrderByDescending(b => IsPlaying(b.Session)).ThenByDescending(b => shown.Contains(b.Match.Label)).ToList();
             var leftPick = browsers.Count > 0 ? browsers[0] : default;
             var rightBrowser = spotify == null && browsers.Count > 1 ? browsers[1] : default;
-            var oldLeft = Left; var oldRight = Right;
-            Source? newLeft = leftPick.Session == null ? null : await ReadAsync(leftPick.Session, SamePrevious(oldLeft, oldRight, leftPick.Match.Label), leftPick.Match.Processes, leftPick.Match.Label, false);
+            (GlobalSystemMediaTransportControlsSession Session, (string Key, string[] Processes, string Label) Match) thirdPick = default;
+            if (spotify != null && Settings.Current.Size == "Büyük")
+            {
+                var all = sessions.Select(s => (Session: s, Match: Browsers.FirstOrDefault(b => s.SourceAppUserModelId.ToLowerInvariant().Contains(b.Key))))
+                    .Where(b => b.Match.Key != null).ToList();
+                if (all.Count > 1)
+                {
+                    // Çalan yukarı çıkar ki ses çubuğu ona ait olsun; ikisi de çalıyor ya da duruyorsa yerler değişmez.
+                    leftPick = all.OrderByDescending(b => IsPlaying(b.Session))
+                        .ThenByDescending(b => lastShown.ContainsValue(b.Session.SourceAppUserModelId)).ThenByDescending(b => IsMusic(b.Session)).First();
+                    thirdPick = all.Where(b => b.Session != leftPick.Session).OrderByDescending(b => IsPlaying(b.Session))
+                        .ThenByDescending(b => b.Session.SourceAppUserModelId == Third?.Session?.SourceAppUserModelId).First();
+                }
+            }
+            if (leftPick.Session != null) lastShown[leftPick.Match.Label] = leftPick.Session.SourceAppUserModelId;
+            var oldLeft = Left; var oldRight = Right; var oldThird = Third;
+            // Yer değiştiren kaynak döngüsünü yitirmesin diye önce oturum kimliğiyle aranır.
+            Source? Previous(GlobalSystemMediaTransportControlsSession s, string label) =>
+                new[] { oldLeft, oldRight, oldThird }.FirstOrDefault(o => o?.Session?.SourceAppUserModelId == s.SourceAppUserModelId) ?? SamePrevious(oldLeft, oldRight, label);
+            Source? newLeft = leftPick.Session == null ? null : await ReadAsync(leftPick.Session, Previous(leftPick.Session, leftPick.Match.Label), leftPick.Match.Processes, leftPick.Match.Label, false);
             Source? newRight = spotify != null ? await ReadAsync(spotify, SamePrevious(oldLeft, oldRight, "Spotify"), new[] { "spotify" }, "Spotify", true)
                 : rightBrowser.Session == null ? null : await ReadAsync(rightBrowser.Session, SamePrevious(oldLeft, oldRight, rightBrowser.Match.Label), rightBrowser.Match.Processes, rightBrowser.Match.Label, false);
+            Source? newThird = thirdPick.Session == null ? null : await ReadAsync(thirdPick.Session, Previous(thirdPick.Session, thirdPick.Match.Label), thirdPick.Match.Processes, thirdPick.Match.Label, false);
             Left = newLeft;
             Right = newRight;
+            Third = newThird;
             if (Solo != null && !IsDual) Solo = null;
             Changed?.Invoke();
         }
@@ -119,6 +150,15 @@ sealed class DualSources
         try { return s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
         catch { return false; }
     }
+
+    static bool CanSkip(GlobalSystemMediaTransportControlsSession s)
+    {
+        try { var c = s.GetPlaybackInfo().Controls; return c.IsNextEnabled || c.IsPreviousEnabled; }
+        catch { return false; }
+    }
+
+    /// Tarayıcıda uygulama olarak kurulu site ya da parça atlayabilen oturum.
+    static bool IsMusic(GlobalSystemMediaTransportControlsSession s) => s.SourceAppUserModelId.Contains("_crx_") || CanSkip(s);
 
     async Task<Source> ReadAsync(GlobalSystemMediaTransportControlsSession session, Source? previous, string[] processes, string label, bool isSpotify)
     {
@@ -139,6 +179,7 @@ sealed class DualSources
             // Parça değişince döngü kapanır; Mac'teki gibi.
             if (previous != null && previous.Title != src.Title) src.IsLooping = false;
             src.IsPlaying = IsPlaying(session);
+            src.CanSkip = isSpotify || CanSkip(session);
             var t = session.GetTimelineProperties();
             src.Duration = t.EndTime - t.StartTime;
             src.Position = t.Position - t.StartTime;
@@ -171,7 +212,7 @@ sealed class DualSources
 
     // MARK: - Eylemler
 
-    public Source? Get(int side) => side == 0 ? Right : Left;
+    public Source? Get(int side) => side switch { 0 => Right, 1 => Left, _ => Third };
 
     public void PlayPause(int side)
     {
@@ -214,7 +255,7 @@ sealed class DualSources
     /// Tarayıcılar tekrar modunu desteklemediği için sona yaklaşınca başa sarılır.
     void LoopTick()
     {
-        foreach (var s in new[] { Right, Left })
+        foreach (var s in new[] { Right, Left, Third })
         {
             if (s == null || !s.IsLooping || !s.IsPlaying || s.Duration <= TimeSpan.FromSeconds(3)) continue;
             if (s.Duration - s.Elapsed < TimeSpan.FromSeconds(0.6) && DateTimeOffset.Now - lastLoop > TimeSpan.FromSeconds(2))
