@@ -47,7 +47,7 @@ sealed class SettingsPage : PanelPage
 
     public SettingsPage(IslandWindow w) : base(w)
     {
-        scroll = UI.VScroll(root);
+        scroll = UI.VScrollArrows(root);
         shell = UI.Columns(UI.Px(150), UI.Star());
         shell.Children.Add(UI.VScroll(nav).At(0, 0));
         shell.Children.Add(scroll.At(0, 1));
