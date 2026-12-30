@@ -185,12 +185,20 @@ sealed class ShortcutsPage : PanelPage
     readonly Grid root;
     readonly UniformGrid grid = new() { Columns = 3 };
     readonly UniformGrid panelGrid = new() { Columns = 3 };
+    readonly UniformGrid winGrid = new() { Columns = 2 };
 
     static readonly (string Keys, string What)[] PanelKeys =
     {
         ("← →", "Sekme değiştir"), ("1–9", "Sekmeye git"), ("↓ ↑", "Sayfada gez"),
         ("Enter", "Seçileni çalıştır"), ("Del", "Seçileni sil"), ("Boşluk", "Oynat / duraklat"),
         ("⇧ ←  ⇧ →", "Şarkıyı 10 sn geri / ileri"), ("Tab", "Sonraki sekme"), ("Esc", "Seçimi bırak, kapat"),
+    };
+
+    /// Windows'un kendi sistem kısayolları; bilgi amaçlı, uygulama bunları değiştiremez.
+    static readonly (string Keys, string What)[] WindowsKeys =
+    {
+        ("Win Shift S", "Ekran görüntüsü al"), ("Alt Tab", "Pencereler arası geçiş"),
+        ("Ctrl A", "Tümünü seç"), ("Ctrl C", "Kopyala"), ("Ctrl V", "Yapıştır"),
     };
 
     public override string Id => "shortcuts";
@@ -212,7 +220,11 @@ sealed class ShortcutsPage : PanelPage
         panelTitle.Margin = new Thickness(2, 12, 0, 4);
         body.Children.Add(panelTitle);
         body.Children.Add(panelGrid);
-        root.Children.Add(UI.VScroll(body).At(1));
+        var winTitle = UI.Text("Windows (bilgi) · değiştirilemez", 13, UI.Dim, FontWeights.SemiBold);
+        winTitle.Margin = new Thickness(2, 12, 0, 4);
+        body.Children.Add(winTitle);
+        body.Children.Add(winGrid);
+        root.Children.Add(UI.VScrollArrows(body).At(1));
         root.Children.Add(footer.At(2));
     }
 
@@ -221,6 +233,7 @@ sealed class ShortcutsPage : PanelPage
     {
         grid.Children.Clear();
         panelGrid.Children.Clear();
+        winGrid.Children.Clear();
         foreach (var (keys, what) in PanelKeys)
         {
             var g = UI.Columns(UI.Star(), UI.Auto);
@@ -232,6 +245,18 @@ sealed class ShortcutsPage : PanelPage
                 Child = UI.Text(keys, 12, UI.Fg, FontWeights.Bold), VerticalAlignment = VerticalAlignment.Center,
             }.At(0, 1));
             panelGrid.Children.Add(g);
+        }
+        foreach (var (keys, what) in WindowsKeys)
+        {
+            var g = UI.Columns(UI.Star(), UI.Auto);
+            g.Margin = new Thickness(0, 2, 22, 2);
+            g.Children.Add(UI.Text(what, 13, UI.Fg, FontWeights.Medium).At(0, 0));
+            g.Children.Add(new Border
+            {
+                Background = UI.Brush(0x24FFFFFF), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2, 8, 2),
+                Child = UI.Text(keys, 12, UI.Fg, FontWeights.Bold), VerticalAlignment = VerticalAlignment.Center,
+            }.At(0, 1));
+            winGrid.Children.Add(g);
         }
         foreach (var s in Shortcuts.All.Where(s => s.IsEnabled() && (s.PageId() is not string id || id == "shortcuts" || W.IsPageVisible(id))))
         {
