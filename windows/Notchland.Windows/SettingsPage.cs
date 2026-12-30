@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace Notchland;
 
 /// Ayarlar sekmesi: bildirim alanı menüsünü bilmeyen de her şeyi buradan değiştirebilsin.
-/// Bölümler: Genel, Sekmeler (sıra ve gizleme), Kısayollar, Format çarkı.
+/// Bölümler: Genel, Spotify, Sekmeler (sıra ve gizleme), Kısayollar, Format çarkı, İndirme, Güç (işlemci turbosu).
 sealed class SettingsPage : PanelPage
 {
     readonly StackPanel root = new();
@@ -28,6 +28,7 @@ sealed class SettingsPage : PanelPage
         ("shortcuts", "Kısayollar", "\uE765", 0xFFFF9F0A),
         ("wheel", "Format çarkı", "\uE9D9", 0xFFBF5AF2),
         ("download", "İndirme", "\uE896", 0xFFFF453A),
+        ("power", "Güç", "\uE945", 0xFF5E5CE6),
     };
     AppShortcut? recording;
     string? shortcutError;
@@ -239,11 +240,42 @@ sealed class SettingsPage : PanelPage
 
         }
 
+        if (page == "power")
+        {
+        // MARK: Güç
+        Section("Güç · İşlemci turbosu: kapatınca bilgisayar daha serin ve sessiz çalışır, pil daha uzun gidebilir; ağır işler ve oyunlar yavaşlayabilir");
+        bool plugged = SystemParameters.PowerLineStatus == PowerLineStatus.Online;
+        root.Children.Add(TurboRow("Pildeyken turbo", onBattery: true, current: !plugged));
+        root.Children.Add(TurboRow("Fişteyken turbo", onBattery: false, current: plugged));
+        var note = UI.Text("Etkin: normal turbo · Verimli: gerektikçe hızlanır · Agresif: en hızlı, en çok ısınan. "
+            + "Ayar Windows'un şu anki güç planına yazılır; plan değişirse o planın kendi ayarı geçerli olur.", 11, UI.Faint);
+        note.TextWrapping = TextWrapping.Wrap;
+        note.Margin = new Thickness(2, 2, 8, 0);
+        root.Children.Add(note);
+
+        }
+
         scroll.UpdateLayout();
         scroll.ScrollToVerticalOffset(offset);
     }
 
     // MARK: - Eylemler
+
+    /// Turbo modu seçimi; Windows'taki gerçek değeri gösterir, yalnızca tıklanınca değiştirir.
+    FrameworkElement TurboRow(string label, bool onBattery, bool current)
+    {
+        if (current) label += " · şu an";
+        if (TurboMode.Read(onBattery) is not uint now) return Row(label, UI.Text("Bu bilgisayarda okunamadı", 12, UI.Faint));
+        var modes = TurboMode.Common.ToList();
+        // Listede olmayan bir mod seçiliyse (bazı bilgisayarların varsayılanı) o da görünsün.
+        if (modes.All(m => m.Value != now)) modes.Add((now, TurboMode.NameOf(now)));
+        return Row(label, Segments(modes.Select(m => m.Name).ToArray(), modes.FindIndex(m => m.Value == now), i =>
+        {
+            if (TurboMode.Write(onBattery, modes[i].Value)) return;
+            W.Notify("Turbo ayarı değiştirilemedi", "Windows bu değişikliğe izin vermedi", error: true);
+            Build();
+        }));
+    }
 
     void MoveTab(int index, int delta)
     {
